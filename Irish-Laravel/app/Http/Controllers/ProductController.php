@@ -104,7 +104,9 @@ class ProductController extends Controller
 
         $fotoPath = $product->foto;
         if ($request->hasFile('foto')) {
-            $fotoPath = $this->saveProductImage($request->file('foto'));
+            $newFotoPath = $this->saveProductImage($request->file('foto'));
+            $this->deleteOldUpload($product->foto, 'asset/uploads/products/');
+            $fotoPath = $newFotoPath;
         }
 
         $product->update([
@@ -142,10 +144,21 @@ class ProductController extends Controller
             mkdir($dir, 0755, true);
         }
 
-        $ext = $file->getClientOriginalExtension() ?: 'jpg';
+        $ext = $file->extension() ?: 'jpg';
         $filename = 'product-' . date('YmdHis') . '-' . Str::random(8) . '.' . $ext;
         $file->move($dir, $filename);
 
         return 'asset/uploads/products/' . $filename;
+    }
+
+    private function deleteOldUpload(?string $relativePath, string $allowedPrefix): void
+    {
+        if (!$relativePath || !str_starts_with($relativePath, $allowedPrefix)) {
+            return;
+        }
+        $fullPath = public_path($relativePath);
+        if (is_file($fullPath)) {
+            @unlink($fullPath);
+        }
     }
 }

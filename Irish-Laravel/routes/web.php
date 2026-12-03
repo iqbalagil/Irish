@@ -14,25 +14,33 @@ use Illuminate\Support\Facades\Route;
 // Public
 Route::get('/', [KatalogController::class, 'home'])->name('home');
 Route::get('/katalog', [KatalogController::class, 'index'])->name('katalog');
+Route::get('/booking', [BookingController::class, 'publicIndex'])->name('booking.public');
+Route::post('/booking', [BookingController::class, 'publicStore'])
+    ->middleware(['auth.session', 'throttle:10,1'])
+    ->name('booking.public.store');
 
 // Auth
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
-Route::post('/login', [AuthController::class, 'login'])->name('login.post');
+Route::post('/login', [AuthController::class, 'login'])
+    ->middleware('throttle:10,1')
+    ->name('login.post');
 Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
-Route::post('/register', [AuthController::class, 'register'])->name('register.post');
+Route::post('/register', [AuthController::class, 'register'])
+    ->middleware('throttle:10,1')
+    ->name('register.post');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 // API (JSON)
 Route::prefix('api')->group(function () {
     Route::get('/products', [ProductController::class, 'index']);
-    Route::post('/checkout', [TransaksiController::class, 'checkout']);
+    Route::post('/checkout', [TransaksiController::class, 'checkout'])->middleware('throttle:15,1');
     Route::get('/feedback', [FeedbackController::class, 'index']);
-    Route::post('/feedback', [FeedbackController::class, 'store']);
-    Route::post('/admin-profile', [AdminProfileController::class, 'update'])->middleware('auth.session');
+    Route::post('/feedback', [FeedbackController::class, 'store'])->middleware('throttle:15,1');
+    Route::post('/admin-profile', [AdminProfileController::class, 'update'])->middleware('auth.admin');
 });
 
-// Dashboard (protected by auth.session)
-Route::middleware('auth.session')->prefix('dashboard')->name('dashboard.')->group(function () {
+// Dashboard (protected by auth.admin)
+Route::middleware('auth.admin')->prefix('dashboard')->name('dashboard.')->group(function () {
     Route::get('/', [DashboardController::class, 'index'])->name('index');
     Route::post('/profile', [AdminProfileController::class, 'update'])->name('profile.update');
 

@@ -8,10 +8,12 @@ const transactionMessage = document.querySelector('#transaction-message');
 const rupiah = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 });
 const catalogSearch = document.querySelector('#catalog-search');
 const catalogCategory = document.querySelector('#catalog-category');
+const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
 let products = [];
 let selectedProduct = null;
 
 function renderProducts(list) {
+  if (!productList) return;
   productList.replaceChildren();
   for (const product of list) {
     const card = document.createElement('article');
@@ -56,6 +58,7 @@ function renderProducts(list) {
 }
 
 function applyProductFilters() {
+  if (!productsStatus) return;
   const q = (catalogSearch?.value || '').trim().toLowerCase();
   const cat = catalogCategory?.value || '';
   const filtered = products.filter((p) => {
@@ -91,7 +94,9 @@ async function loadProducts() {
 
     applyProductFilters();
   } catch (error) {
-    productsStatus.textContent = 'Outfit gagal dimuat dari database. Muat ulang halaman.';
+    if (productsStatus) {
+      productsStatus.textContent = 'Outfit gagal dimuat dari database. Muat ulang halaman.';
+    }
     console.error('Gagal memuat produk:', error);
   }
 }
@@ -99,86 +104,130 @@ async function loadProducts() {
 catalogSearch?.addEventListener('input', applyProductFilters);
 catalogCategory?.addEventListener('change', applyProductFilters);
 
+document.querySelector('#header-search-link')?.addEventListener('click', (event) => {
+  if (catalogSearch) {
+    event.preventDefault();
+    catalogSearch.focus();
+    catalogSearch.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+});
+
 function updateTotal() {
-  if (!selectedProduct) return;
+  if (!selectedProduct || !quantityInput) return;
   const quantity = Number(quantityInput.value);
-  document.querySelector('#transaction-total').textContent =
+  const totalEl = document.querySelector('#transaction-total');
+  if (!totalEl) return;
+  totalEl.textContent =
     Number.isInteger(quantity) && quantity > 0 && quantity <= 20
       ? `Total: ${rupiah.format(selectedProduct.price * quantity)}`
       : 'Masukkan jumlah 1 sampai 20.';
 }
 
-productList.addEventListener('mousedown', (event) => {
-  if (event.button !== 0) return;
-  const button = event.target.closest('button[data-product-id]');
-  if (!button || !productList.contains(button)) return;
-  button.classList.add('is-pressed');
-  window.setTimeout(() => button.classList.remove('is-pressed'), 180);
-});
+if (productList && dialog && form && quantityInput) {
+  productList.addEventListener('mousedown', (event) => {
+    if (event.button !== 0) return;
+    const button = event.target.closest('button[data-product-id]');
+    if (!button || !productList.contains(button)) return;
+    button.classList.add('is-pressed');
+    window.setTimeout(() => button.classList.remove('is-pressed'), 180);
+  });
 
-productList.addEventListener('click', (event) => {
-  const button = event.target.closest('button[data-product-id]');
-  if (!button || !productList.contains(button)) return;
-  selectedProduct = products.find((product) => String(product.id) === button.dataset.productId);
-  if (!selectedProduct) return;
-  form.reset();
-  quantityInput.value = '1';
-  transactionMessage.textContent = '';
-  document.querySelector('#selected-product').textContent = `${selectedProduct.name} — ${rupiah.format(selectedProduct.price)} / unit`;
-  updateTotal();
-  dialog.showModal();
-  document.querySelector('#buyer-name').focus();
-});
-
-quantityInput.addEventListener('input', updateTotal);
-document.querySelector('#close-transaction').addEventListener('click', () => dialog.close());
-dialog.addEventListener('click', (event) => {
-  if (event.target === dialog) dialog.close();
-});
-
-form.addEventListener('submit', async (event) => {
-  event.preventDefault();
-  if (!selectedProduct || !form.reportValidity()) return;
-  const quantity = Number(quantityInput.value);
-  if (!Number.isInteger(quantity) || quantity < 1 || quantity > 20) return;
-
-  payButton.disabled = true;
-  transactionMessage.textContent = 'Memproses transaksi...';
-  try {
-    const response = await fetch('/api/checkout', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        productId: selectedProduct.id,
-        buyerName: form.elements.buyerName.value.trim(),
-        buyerEmail: form.elements.buyerEmail.value.trim(),
-        quantity,
-        paymentMethod: form.elements.paymentMethod.value,
-      }),
-    });
-    const result = await response.json();
-    if (!response.ok || !result.success) {
-      throw new Error(result.error || `HTTP ${response.status}`);
+  productList.addEventListener('click', (event) => {
+    const button = event.target.closest('button[data-product-id]');
+    if (!button || !productList.contains(button)) return;
+    selectedProduct = products.find((product) => String(product.id) === button.dataset.productId);
+    if (!selectedProduct) return;
+    form.reset();
+    quantityInput.value = '1';
+    if (transactionMessage) transactionMessage.textContent = '';
+    const selectedEl = document.querySelector('#selected-product');
+    if (selectedEl) {
+      selectedEl.textContent = `${selectedProduct.name} — ${rupiah.format(selectedProduct.price)} / unit`;
     }
+    updateTotal();
+    dialog.showModal();
+    document.querySelector('#buyer-name')?.focus();
+  });
 
-    form.dispatchEvent(new CustomEvent('transaction:paid', { bubbles: true, detail: result }));
-    dialog.close();
-    window.alert(`${result.productName} berhasil dibeli (${result.id}). Pembayaran masuk.`);
-    await loadProducts();
-  } catch (error) {
-    transactionMessage.textContent = `Transaksi gagal: ${error.message}`;
-  } finally {
-    payButton.disabled = false;
+  quantityInput.addEventListener('input', updateTotal);
+  document.querySelector('#close-transaction')?.addEventListener('click', () => dialog.close());
+  dialog.addEventListener('click', (event) => {
+    if (event.target === dialog) dialog.close();
+  });
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!selectedProduct || !form.reportValidity()) return;
+    const quantity = Number(quantityInput.value);
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 20) return;
+
+    if (payButton) payButton.disabled = true;
+    if (transactionMessage) transactionMessage.textContent = 'Memproses transaksi...';
+    try {
+      const response = await fetch('/api/checkout', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'X-CSRF-TOKEN': csrfToken,
+        },
+        body: JSON.stringify({
+          productId: selectedProduct.id,
+          buyerName: form.elements.buyerName.value.trim(),
+          buyerEmail: form.elements.buyerEmail.value.trim(),
+          quantity,
+          paymentMethod: form.elements.paymentMethod.value,
+        }),
+      });
+      const result = await response.json();
+      if (!response.ok || result.success === false) {
+        throw new Error(result.error || `HTTP ${response.status}`);
+      }
+
+      const trxCode = result.id || result.kode_transaksi || '';
+      const prodName = result.productName || selectedProduct.name;
+      form.dispatchEvent(new CustomEvent('transaction:paid', {
+        bubbles: true,
+        detail: { ...result, id: trxCode, productName: prodName },
+      }));
+      dialog.close();
+      window.alert(`${prodName} berhasil dibeli (${trxCode}). Pembayaran masuk.`);
+      await loadProducts();
+    } catch (error) {
+      if (transactionMessage) transactionMessage.textContent = `Transaksi gagal: ${error.message}`;
+    } finally {
+      if (payButton) payButton.disabled = false;
+    }
+  });
+}
+
+document.querySelector('.style')?.addEventListener('transaction:paid', (event) => {
+  if (productsStatus) {
+    productsStatus.textContent = `Pembayaran ${event.detail.id} berhasil disimpan ke database.`;
   }
-});
-
-document.querySelector('.style').addEventListener('transaction:paid', (event) => {
-  productsStatus.textContent = `Pembayaran ${event.detail.id} berhasil disimpan ke database.`;
 });
 
 window.addEventListener('load', () => {
   loadProducts();
 });
+
+// ── Home Carousel Dots ────────────────────────────────────────
+const carouselEl = document.querySelector('.carousel');
+const carouselTrack = document.querySelector('#carousel-track');
+const carouselDots = document.querySelectorAll('#carousel-dots .dot');
+
+if (carouselEl && carouselTrack && carouselDots.length > 0) {
+  carouselDots.forEach((dot) => {
+    dot.addEventListener('click', () => {
+      const index = Number(dot.dataset.slide || 0);
+      const slide = carouselTrack.children[index];
+      if (!slide) return;
+      carouselEl.scrollTo({ left: slide.offsetLeft - carouselTrack.offsetLeft, behavior: 'smooth' });
+      carouselDots.forEach((d) => d.classList.remove('on'));
+      dot.classList.add('on');
+    });
+  });
+}
 
 // ── Burger Sidebar Navigation ─────────────────────────────────
 const navToggle   = document.querySelector('#nav-toggle');
@@ -212,11 +261,11 @@ function escHtml(str) {
 }
 
 // ── Per-Product Feedback Dialog ───────────────────────────────
-const pfDialog  = document.querySelector('#product-feedback-dialog');
-const pfForm    = document.querySelector('#product-feedback-form');
-const pfList    = document.querySelector('#pf-list');
-const pfMessage = document.querySelector('#pf-message');
-const pfProdId  = document.querySelector('#pf-product-id');
+const pfDialog   = document.querySelector('#product-feedback-dialog');
+const pfForm     = document.querySelector('#product-feedback-form');
+const pfList     = document.querySelector('#pf-list');
+const pfMessage  = document.querySelector('#pf-message');
+const pfProdId   = document.querySelector('#pf-product-id');
 const pfProdName = document.querySelector('#pf-product-name');
 
 async function loadProductFeedbacks(productId) {
@@ -246,7 +295,7 @@ async function loadProductFeedbacks(productId) {
   }
 }
 
-if (productList && pfDialog) {
+if (productList && pfDialog && pfForm) {
   productList.addEventListener('click', (event) => {
     const btn = event.target.closest('button[data-feedback-product-id]');
     if (!btn || !productList.contains(btn)) return;
@@ -278,9 +327,16 @@ if (pfForm) {
 
     try {
       const body = new FormData(pfForm);
-      const res  = await fetch('/api/feedback', { method: 'POST', body });
+      const res  = await fetch('/api/feedback', {
+        method: 'POST',
+        headers: {
+          'Accept': 'application/json',
+          'X-CSRF-TOKEN': csrfToken,
+        },
+        body,
+      });
       const data = await res.json();
-      if (!res.ok || !data.success) throw new Error(data.error || `HTTP ${res.status}`);
+      if (!res.ok || data.success === false) throw new Error(data.error || `HTTP ${res.status}`);
 
       const currentId = pfProdId.value;
       pfForm.reset();
@@ -290,9 +346,30 @@ if (pfForm) {
       await loadProductFeedbacks(currentId);
     } catch (err) {
       pfMessage.textContent = `Gagal: ${err.message}`;
-      pfMessage.style.color = '#DB4141';
+      pfMessage.style.color = '#da4242';
     } finally {
       submitBtn.disabled = false;
     }
+  });
+}
+
+// ── Public Booking Dialog ─────────────────────────────────────
+const publicBookingDialog = document.querySelector('#public-booking-dialog');
+const pbTempatId = document.querySelector('#pb-tempat-id');
+const pbPlaceInfo = document.querySelector('#pb-place-info');
+
+if (publicBookingDialog && pbTempatId && pbPlaceInfo) {
+  document.querySelectorAll('.js-book-place').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      pbTempatId.value = btn.dataset.placeId || '';
+      const price = rupiah.format(Number(btn.dataset.placePrice || 0));
+      pbPlaceInfo.textContent = `${btn.dataset.placeName} — ${price} / jam`;
+      publicBookingDialog.showModal();
+    });
+  });
+
+  document.querySelector('#close-public-booking')?.addEventListener('click', () => publicBookingDialog.close());
+  publicBookingDialog.addEventListener('click', (event) => {
+    if (event.target === publicBookingDialog) publicBookingDialog.close();
   });
 }

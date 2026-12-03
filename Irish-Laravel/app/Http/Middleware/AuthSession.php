@@ -10,7 +10,11 @@ class AuthSession
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if (!session('username')) {
+        if (!session('username') || (!session('user_id') && !session('admin_id'))) {
+            if ($request->expectsJson() || $request->is('api/*')) {
+                return response()->json(['error' => 'Autentikasi diperlukan.'], 401);
+            }
+
             return redirect()->route('login');
         }
 

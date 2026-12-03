@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AdminData;
 use App\Models\AkunData;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -11,7 +12,9 @@ class AuthController extends Controller
     public function showLogin()
     {
         if (session('username')) {
-            return redirect()->route('home');
+            return session('role') === 'admin'
+                ? redirect()->route('dashboard.index')
+                : redirect()->route('home');
         }
 
         return view('auth.login');
@@ -20,7 +23,9 @@ class AuthController extends Controller
     public function login(Request $request)
     {
         if (session('username')) {
-            return redirect()->route('home');
+            return session('role') === 'admin'
+                ? redirect()->route('dashboard.index')
+                : redirect()->route('home');
         }
 
         $validated = $request->validate([
@@ -33,21 +38,37 @@ class AuthController extends Controller
         ]);
 
         $email = strtolower(trim($validated['email']));
-        $user = AkunData::where('email', $email)->first();
 
-        if (!$user || !Hash::check($validated['password'], $user->password_hash)) {
-            return back()
-                ->withInput($request->only('email'))
-                ->with('error', 'Login gagal. Email atau kata sandi tidak sesuai.');
+        $admin = AdminData::where('email_admin', $email)->first();
+        if ($admin && Hash::check($validated['password'], $admin->password_hash)) {
+            $request->session()->regenerate();
+            session([
+                'admin_id' => (int) $admin->id,
+                'username' => $admin->nama_admin,
+                'role' => 'admin',
+            ]);
+
+            return redirect()->route('dashboard.index');
         }
 
-        $request->session()->regenerate();
-        session([
-            'user_id' => (int) $user->id,
-            'username' => $user->username,
-        ]);
+        $user = AkunData::where('email', $email)->first();
+        if ($user && Hash::check($validated['password'], $user->password_hash)) {
+            $role = $user->role ?: 'user';
+            $request->session()->regenerate();
+            session([
+                'user_id' => (int) $user->id,
+                'username' => $user->username,
+                'role' => $role,
+            ]);
 
-        return redirect()->route('home');
+            return $role === 'admin'
+                ? redirect()->route('dashboard.index')
+                : redirect()->route('home');
+        }
+
+        return back()
+            ->withInput($request->only('email'))
+            ->with('error', 'Login gagal. Email atau kata sandi tidak sesuai.');
     }
 
     public function showRegister()
@@ -67,7 +88,7 @@ class AuthController extends Controller
 
         $validated = $request->validate([
             'nama' => ['required', 'string', 'max:40'],
-            'email' => ['required', 'email', 'max:254', 'unique:akun_data,email'],
+            'email' => ['required', 'email', 'max:254', 'unique:akun_data,email', 'unique:admin_data,email_admin'],
             'password' => ['required', 'string', 'min:8', 'max:72'],
             'password2' => ['required', 'same:password'],
         ], [
@@ -81,11 +102,13 @@ class AuthController extends Controller
             'password2.same' => 'Konfirmasi kata sandi tidak sama.',
         ]);
 
-        AkunData::create([
+        $user = new AkunData([
             'username' => trim($validated['nama']),
             'email' => strtolower(trim($validated['email'])),
             'password_hash' => Hash::make($validated['password']),
         ]);
+        $user->role = 'user';
+        $user->save();
 
         return redirect()->route('login', ['registered' => 1]);
     }

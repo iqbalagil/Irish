@@ -79,6 +79,7 @@ class FeedbackController extends Controller
         ]);
 
         return response()->json([
+            'success' => true,
             'id' => (int) $feedback->id,
             'message' => 'Terima kasih! Ulasan kamu berhasil dikirim.',
         ], 201);

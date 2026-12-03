@@ -10,6 +10,94 @@ use Illuminate\Support\Str;
 
 class BookingController extends Controller
 {
+    public function publicIndex()
+    {
+        $places = TempatBooking::where('aktif', 1)
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->get();
+
+        $myBookings = session('user_id')
+            ? BookingData::with('tempat:id,nama_tempat')
+                ->where('akun_id', (int) session('user_id'))
+                ->orderByDesc('created_at')
+                ->limit(10)
+                ->get()
+            : collect();
+
+        return view('booking.index', compact('places', 'myBookings'));
+    }
+
+    public function publicStore(Request $request)
+    {
+        $userId = session('user_id');
+        if (!$userId) {
+            return redirect()
+                ->route('booking.public')
+                ->with('booking_error', 'Silakan masuk menggunakan akun pengguna untuk melakukan reservasi tempat.');
+        }
+
+        $validated = $request->validate([
+            'tempat_id' => ['required', 'integer', 'exists:tempat_booking,id'],
+            'nama_pemesan' => ['required', 'string', 'max:50'],
+            'nomor_hp' => ['required', 'string', 'max:15'],
+            'tanggal' => ['required', 'date', 'after_or_equal:today'],
+            'jam_mulai' => ['required', 'date_format:H:i'],
+            'jam_selesai' => ['required', 'date_format:H:i', 'after:jam_mulai'],
+            'keperluan' => ['required', 'string', 'max:100'],
+        ], [
+            'tempat_id.required' => 'Pilih tempat booking terlebih dahulu.',
+            'nama_pemesan.required' => 'Nama pemesan wajib diisi.',
+            'nomor_hp.required' => 'Nomor HP wajib diisi.',
+            'tanggal.after_or_equal' => 'Tanggal booking minimal hari ini.',
+            'jam_selesai.after' => 'Jam selesai harus lebih lambat dari jam mulai.',
+            'keperluan.required' => 'Keperluan booking wajib diisi.',
+        ]);
+
+        $place = TempatBooking::where('id', (int) $validated['tempat_id'])
+            ->where('aktif', 1)
+            ->first();
+
+        if (!$place) {
+            return back()->withInput()->with('booking_error', 'Tempat booking tidak tersedia.');
+        }
+
+        $jamMulai = $validated['jam_mulai'] . ':00';
+        $jamSelesai = $validated['jam_selesai'] . ':00';
+
+        $conflict = BookingData::where('tempat_id', $place->id)
+            ->where('tanggal', $validated['tanggal'])
+            ->whereNotIn('status', ['ditolak', 'dibatalkan'])
+            ->where('jam_mulai', '<', $jamSelesai)
+            ->where('jam_selesai', '>', $jamMulai)
+            ->exists();
+
+        if ($conflict) {
+            return back()->withInput()->with('booking_error', 'Jadwal pada tanggal dan jam tersebut sudah terisi.');
+        }
+
+        $seconds = strtotime($jamSelesai) - strtotime($jamMulai);
+        $hours = max(1, (int) ceil($seconds / 3600));
+        $totalBiaya = $hours * (int) $place->harga_sewa;
+
+        BookingData::create([
+            'akun_id' => (int) $userId,
+            'tempat_id' => $place->id,
+            'nama_pemesan' => trim($validated['nama_pemesan']),
+            'nomor_hp' => trim($validated['nomor_hp']),
+            'tanggal' => $validated['tanggal'],
+            'jam_mulai' => $jamMulai,
+            'jam_selesai' => $jamSelesai,
+            'keperluan' => trim($validated['keperluan']),
+            'total_biaya' => $totalBiaya,
+            'status' => 'menunggu',
+        ]);
+
+        return redirect()
+            ->route('booking.public')
+            ->with('booking_success', 'Reservasi berhasil dikirim! Menunggu konfirmasi admin.');
+    }
+
     public function index(Request $request)
     {
         $adminProfile = AdminData::orderBy('id')->first() ?? (object) [
@@ -77,7 +165,9 @@ class BookingController extends Controller
 
         $gambarPath = $place->gambar;
         if ($request->hasFile('gambar')) {
-            $gambarPath = $this->saveBookingImage($request->file('gambar'));
+            $newPath = $this->saveBookingImage($request->file('gambar'));
+            $this->deleteOldUpload($place->gambar, 'asset/uploads/booking/');
+            $gambarPath = $newPath;
         }
 
         $place->update([
@@ -119,10 +209,21 @@ class BookingController extends Controller
             mkdir($dir, 0755, true);
         }
 
-        $ext = $file->getClientOriginalExtension() ?: 'jpg';
+        $ext = $file->extension() ?: 'jpg';
         $filename = 'room-' . date('YmdHis') . '-' . Str::random(8) . '.' . $ext;
         $file->move($dir, $filename);
 
         return 'asset/uploads/booking/' . $filename;
+    }
+
+    private function deleteOldUpload(?string $relativePath, string $allowedPrefix): void
+    {
+        if (!$relativePath || !str_starts_with($relativePath, $allowedPrefix)) {
+            return;
+        }
+        $fullPath = public_path($relativePath);
+        if (is_file($fullPath)) {
+            @unlink($fullPath);
+        }
     }
 }

@@ -1,8 +1,10 @@
 :root {
-        --red: #DB4141;
-        --ink: #000;
-        --blush: #FFEAE4;
-        --line: #d9d9d9;
+        --red: #da4242;
+        --red-dark: #c23a3a;
+        --ink: #5c4950;
+        --ink-strong: #1f171a;
+        --blush: #f8ede9;
+        --line: #e8e2df;
 }
 
 * {
@@ -13,7 +15,7 @@
 
 body {
         font-family: "Inter", "Helvetica Neue", Arial, sans-serif;
-        color: var(--ink);
+        color: var(--ink-strong);
         background: #fff;
 }
 
@@ -66,19 +68,28 @@ header {
 .icons {
         display: flex;
         justify-content: flex-end;
-        gap: 18px;
-        padding-right: 40px;
+        align-items: center;
+        gap: 14px;
+        margin-left: 4px;
 }
 
 .icons a {
         position: relative;
-        color: inherit;
+        color: var(--ink);
         display: inline-flex;
+        padding: 4px;
+        border-radius: 8px;
+        transition: background 0.2s, color 0.2s;
+}
+
+.icons a:hover {
+        background: var(--blush);
+        color: var(--red);
 }
 
 .icons svg {
-        width: 28px;
-        height: 28px;
+        width: 24px;
+        height: 24px;
 }
 
 .account-bar {
@@ -86,29 +97,74 @@ header {
         flex-wrap: wrap;
         align-items: center;
         justify-content: flex-end;
-        gap: 10px;
-        padding: 0 17px 8px;
-        font-size: 14px;
+        gap: 8px;
+        font-size: 13px;
 }
 
-.account-bar span {
+.account-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 5px 12px 5px 6px;
+        border-radius: 999px;
+        background: var(--blush);
+        color: var(--ink);
+        font-size: 13px;
         overflow-wrap: anywhere;
 }
 
-.account-bar button {
-        border: 1px solid var(--red);
-        border-radius: 6px;
-        background: #fff;
-        color: #b93131;
-        padding: 6px 10px;
-        font: inherit;
-        text-decoration: none;
-        cursor: pointer;
+.account-avatar {
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        background: var(--red);
+        color: #fff;
+        font-size: 11px;
+        font-weight: 700;
+        display: inline-grid;
+        place-items: center;
+        flex-shrink: 0;
 }
 
-.account-bar a:hover,
-.account-bar button:hover {
+.nav-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 7px 14px;
+        border-radius: 8px;
+        font: inherit;
+        font-size: 13px;
+        font-weight: 600;
+        text-decoration: none;
+        cursor: pointer;
+        transition: background 0.2s, color 0.2s, border-color 0.2s;
+        line-height: 1.2;
+}
+
+.nav-btn-primary {
+        background: var(--red);
+        color: #fff;
+        border: 1px solid var(--red);
+}
+
+.nav-btn-primary:hover {
+        background: var(--red-dark);
+        border-color: var(--red-dark);
+}
+
+.nav-btn-outline {
+        background: #fff;
+        color: var(--red);
+        border: 1px solid var(--red);
+}
+
+.nav-btn-outline:hover {
         background: var(--blush);
+}
+
+.nav-btn-full {
+        width: 100%;
+        text-align: center;
 }
 
 .account-bar a:focus-visible,
@@ -155,20 +211,23 @@ header {
 .dots {
         display: flex;
         justify-content: center;
-        gap: 14px;
-        margin: 8px 0 48px;
+        gap: 12px;
+        margin: 10px 0 48px;
 }
 
-.dots span {
-        width: 18px;
-        height: 18px;
+.dots .dot {
+        width: 14px;
+        height: 14px;
+        border: 0;
         border-radius: 50%;
         background: #ddd;
         display: block;
+        cursor: pointer;
+        transition: width 0.2s, background 0.2s;
 }
 
-.dots span.on {
-        width: 32px;
+.dots .dot.on {
+        width: 30px;
         border-radius: 9px;
         background: #000;
 }
@@ -631,7 +690,114 @@ header {
 }
 
 @media (max-width: 760px) {
+    header {
+        grid-template-columns: auto 1fr;
+        gap: 10px;
+    }
+
+    .account-bar {
+        grid-column: 1 / -1;
+        justify-content: space-between;
+        padding-top: 6px;
+        border-top: 1px solid var(--line);
+    }
+
     .catalog-controls {
         flex-direction: column;
     }
+}
+
+.nav-sidebar-account {
+    margin-top: auto;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.nav-sidebar-user {
+    font-size: 13px;
+    color: var(--ink);
+    margin-bottom: 4px;
+}
+
+.public-booking-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+    max-width: 1000px;
+    margin: 24px auto 0;
+    padding: 0 24px;
+    text-align: left;
+}
+
+@media (max-width: 850px) {
+    .public-booking-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 560px) {
+    .public-booking-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.public-alert {
+    max-width: 700px;
+    margin: 16px auto 0;
+    padding: 12px 16px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.public-alert-success {
+    background: #e4f5e9;
+    color: #2e9e5b;
+}
+
+.public-alert-error {
+    background: #fbe3e3;
+    color: var(--red);
+}
+
+.public-my-bookings {
+    max-width: 1000px;
+    margin: 40px auto 0;
+    padding: 0 24px;
+    text-align: left;
+}
+
+.public-my-bookings h3 {
+    font-size: 20px;
+    margin-bottom: 14px;
+}
+
+.public-booking-table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #fff;
+}
+
+.public-booking-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+.public-booking-table th,
+.public-booking-table td {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+}
+
+.public-booking-table th {
+    background: var(--blush);
+    font-size: 12px;
+    text-transform: uppercase;
+    color: var(--ink);
 }

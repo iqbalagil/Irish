@@ -1,6 +1,7 @@
 <aside class="sidebar">
-    <a href="{{ route('home') }}" class="sidebar-brand">
+    <a href="{{ route('home') }}" class="sidebar-brand" title="Kembali ke Beranda">
         <img src="{{ asset('asset/icon-dashboard.png') }}" width="32" height="32" alt="Irish">
+        <span>IRISH</span>
     </a>
 
     <nav class="sidebar-nav">
@@ -22,9 +23,9 @@
         </a>
     </nav>
 
-    <button type="button" class="sidebar-profile" id="open-profile" aria-haspopup="dialog">
-        <span class="avatar" aria-hidden="true"></span>
-        <span>
+    <button type="button" class="sidebar-profile js-open-profile" id="open-profile" aria-haspopup="dialog">
+        <span class="avatar" aria-hidden="true">{{ strtoupper(mb_substr($adminProfile->nama_admin ?? 'A', 0, 1)) }}</span>
+        <span class="sidebar-profile-text">
             <strong id="sidebar-admin-name">{{ $adminProfile->nama_admin }}</strong>
             <small id="sidebar-admin-email">{{ $adminProfile->email_admin }}</small>
         </span>

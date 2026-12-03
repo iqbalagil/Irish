@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\AdminData;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
 
 class AdminProfileController extends Controller
 {
@@ -25,27 +24,41 @@ class AdminProfileController extends Controller
 
         $admin = $adminId > 0 ? AdminData::find($adminId) : AdminData::orderBy('id')->first();
 
-        if ($admin) {
-            $admin->update([
-                'nama_admin' => $nama,
-                'email_admin' => $email,
-            ]);
-        } else {
-            $admin = AdminData::create([
-                'nama_admin' => $nama,
-                'email_admin' => $email,
-                'password_hash' => Hash::make('admin12345'),
-            ]);
+        if (!$admin) {
+            $msg = 'Data profil admin tidak ditemukan.';
+            return $isJson
+                ? response()->json(['error' => $msg], 404)
+                : back()->with('profile_error', $msg);
+        }
+
+        $duplicate = AdminData::where('email_admin', $email)
+            ->where('id', '<>', $admin->id)
+            ->exists();
+        if ($duplicate) {
+            $msg = 'Email admin sudah digunakan.';
+            return $isJson
+                ? response()->json(['error' => $msg], 422)
+                : back()->with('profile_error', $msg);
+        }
+
+        $admin->update([
+            'nama_admin' => $nama,
+            'email_admin' => $email,
+        ]);
+
+        if ((int) session('admin_id') === (int) $admin->id) {
+            session(['username' => $admin->nama_admin]);
         }
 
         if ($isJson) {
             return response()->json([
+                'success' => true,
                 'id' => (int) $admin->id,
                 'nama_admin' => $admin->nama_admin,
                 'email_admin' => $admin->email_admin,
             ]);
         }
 
-        return redirect()->route('dashboard.index', ['profile' => 'updated']);
+        return back()->with('profile_updated', 'Profil admin berhasil disimpan ke database.');
     }
 }

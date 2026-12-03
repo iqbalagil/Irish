@@ -74,6 +74,9 @@ class TransaksiController extends Controller
 
                 return [
                     'data' => [
+                        'success' => true,
+                        'id' => $kode,
+                        'productName' => $product->nama_produk,
                         'message' => 'Pembelian berhasil dicatat.',
                         'kode_transaksi' => $kode,
                         'total' => $total,
