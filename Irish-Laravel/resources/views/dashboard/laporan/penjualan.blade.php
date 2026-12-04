@@ -4,11 +4,11 @@
 <meta charset="UTF-8">
 <style>
   body { font-family: DejaVu Sans, sans-serif; font-size: 12px; color: #111; margin: 0; padding: 0; }
-  .header { background: #DB4141; color: #fff; padding: 18px 24px; margin-bottom: 20px; }
+  .header { background: #da4242; color: #fff; padding: 18px 24px; margin-bottom: 20px; }
   .header h1 { font-size: 20px; margin: 0; letter-spacing: 1px; }
   .header p  { font-size: 11px; margin: 4px 0 0; opacity: 0.85; }
   table { border-collapse: collapse; }
-  thead th { background: #DB4141; color: #fff; padding: 9px 10px; text-align: left; font-size: 11px; letter-spacing: 0.5px; }
+  thead th { background: #da4242; color: #fff; padding: 9px 10px; text-align: left; font-size: 11px; letter-spacing: 0.5px; }
   .footer { text-align: right; font-size: 10px; color: #999; padding: 16px 24px; }
 </style>
 </head>
@@ -21,19 +21,19 @@
   <table style="margin: 0 24px 20px; width: calc(100% - 48px);">
     <tr>
       <td style="padding:12px 16px; background:#fff9f9; border:1px solid #ddd; width:25%;">
-        <strong style="font-size:16px; color:#DB4141;">{{ (int) ($summary->total_penjualan ?? 0) }}</strong><br>
+        <strong style="font-size:16px; color:#da4242;">{{ (int) ($summary->total_penjualan ?? 0) }}</strong><br>
         <span style="font-size:11px; color:#666;">Total Transaksi</span>
       </td>
       <td style="padding:12px 16px; background:#fff9f9; border:1px solid #ddd; width:25%;">
-        <strong style="font-size:16px; color:#DB4141;">Rp{{ number_format((float) ($summary->total_pendapatan ?? 0), 0, ',', '.') }}</strong><br>
+        <strong style="font-size:16px; color:#da4242;">Rp{{ number_format((float) ($summary->total_pendapatan ?? 0), 0, ',', '.') }}</strong><br>
         <span style="font-size:11px; color:#666;">Total Pendapatan</span>
       </td>
       <td style="padding:12px 16px; background:#fff9f9; border:1px solid #ddd; width:25%;">
-        <strong style="font-size:16px; color:#DB4141;">{{ (int) ($summary->penjualan_bulan_ini ?? 0) }}</strong><br>
+        <strong style="font-size:16px; color:#da4242;">{{ (int) ($summary->penjualan_bulan_ini ?? 0) }}</strong><br>
         <span style="font-size:11px; color:#666;">Penjualan Bulan Ini</span>
       </td>
       <td style="padding:12px 16px; background:#fff9f9; border:1px solid #ddd; width:25%;">
-        <strong style="font-size:16px; color:#DB4141;">Rp{{ number_format((float) ($summary->pendapatan_hari_ini ?? 0), 0, ',', '.') }}</strong><br>
+        <strong style="font-size:16px; color:#da4242;">Rp{{ number_format((float) ($summary->pendapatan_hari_ini ?? 0), 0, ',', '.') }}</strong><br>
         <span style="font-size:11px; color:#666;">Pendapatan Hari Ini</span>
       </td>
     </tr>
