@@ -1,0 +1,123 @@
+#ddev-generated
+# If you remove the ddev-generated line above you
+# are responsible for maintaining this file. DDEV will not then
+# update it, for example if you add `additional_hostnames`, etc.
+
+http:
+  routers:
+    Irish-phpmyadmin-80-http:
+      entrypoints:
+        - http-8036
+      rule: HostRegexp(`^irish\.ddev\.site$`)
+      
+      service: "Irish-phpmyadmin-80"
+      tls: false
+      # middlewares:
+      #   - "Irish-redirectHttps"
+    Irish-web-80-http:
+      entrypoints:
+        - http-80
+      rule: HostRegexp(`^irish\.ddev\.site$`)
+      
+      service: "Irish-web-80"
+      tls: false
+      # middlewares:
+      #   - "Irish-redirectHttps"
+    Irish-web-8025-http:
+      entrypoints:
+        - http-8025
+      rule: HostRegexp(`^irish\.ddev\.site$`)
+      
+      service: "Irish-web-8025"
+      tls: false
+      # middlewares:
+      #   - "Irish-redirectHttps"
+    Irish-xhgui-80-http:
+      entrypoints:
+        - http-8143
+      rule: HostRegexp(`^irish\.ddev\.site$`)
+      
+      service: "Irish-xhgui-80"
+      tls: false
+      # middlewares:
+      #   - "Irish-redirectHttps"
+    
+    
+    Irish-phpmyadmin-80-https:
+      entrypoints:
+        - http-8037
+      rule: HostRegexp(`^irish\.ddev\.site$`)
+      
+      service: "Irish-phpmyadmin-80"
+      
+      tls: true
+      
+    
+    
+    Irish-web-80-https:
+      entrypoints:
+        - http-443
+      rule: HostRegexp(`^irish\.ddev\.site$`)
+      
+      service: "Irish-web-80"
+      
+      tls: true
+      
+    Irish-web-8025-https:
+      entrypoints:
+        - http-8026
+      rule: HostRegexp(`^irish\.ddev\.site$`)
+      
+      service: "Irish-web-8025"
+      
+      tls: true
+      
+    
+    Irish-xhgui-80-https:
+      entrypoints:
+        - http-8142
+      rule: HostRegexp(`^irish\.ddev\.site$`)
+      
+      service: "Irish-xhgui-80"
+      
+      tls: true
+      
+    
+
+  middlewares:
+    Irish-redirectHttps:
+      redirectScheme:
+        scheme: https
+        permanent: true
+
+  services:
+    Irish-phpmyadmin-80:
+      loadbalancer:
+        servers:
+          - url: http://ddev-Irish-phpmyadmin:80
+        
+    
+    Irish-web-80:
+      loadbalancer:
+        servers:
+          - url: http://ddev-Irish-web:80
+        
+    Irish-web-8025:
+      loadbalancer:
+        servers:
+          - url: http://ddev-Irish-web:8025
+        
+    
+    
+    Irish-xhgui-80:
+      loadbalancer:
+        servers:
+          - url: http://ddev-Irish-xhgui:80
+        
+    
+    
+
+tls:
+  certificates:
+    - certFile: /mnt/ddev-global-cache/traefik/certs/Irish.crt
+      keyFile: /mnt/ddev-global-cache/traefik/certs/Irish.key
