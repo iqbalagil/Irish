@@ -10,14 +10,44 @@ use Illuminate\Support\Str;
 
 class ProductController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $rows = ProductData::where('status_pengajuan', 'disetujui')
-            ->where('stok', '>', 0)
-            ->orderBy('id')
-            ->get(['id', 'nama_produk', 'kategori', 'deskripsi', 'harga', 'stok', 'foto']);
+        $perPage = min(50, max(1, (int) $request->query('per_page', 8)));
+        $page = max(1, (int) $request->query('page', 1));
 
-        $products = $rows->map(fn (ProductData $row) => [
+        $query = ProductData::where('status_pengajuan', 'disetujui')
+            ->where('stok', '>', 0);
+
+        $categories = (clone $query)
+            ->distinct()
+            ->orderBy('kategori')
+            ->pluck('kategori')
+            ->filter(fn ($category) => is_string($category) && trim($category) !== '')
+            ->values()
+            ->all();
+
+        $category = $request->query('category');
+        if (is_string($category) && $category !== '') {
+            $query->where('kategori', $category);
+        }
+
+        $q = $request->query('q');
+        if (is_string($q) && $q !== '') {
+            $query->where(function ($query) use ($q) {
+                $query->where('nama_produk', 'like', "%{$q}%")
+                    ->orWhere('deskripsi', 'like', "%{$q}%")
+                    ->orWhere('kategori', 'like', "%{$q}%");
+            });
+        }
+
+        $paginator = $query->orderBy('id')->paginate(
+            $perPage,
+            ['id', 'nama_produk', 'kategori', 'deskripsi', 'harga', 'stok', 'foto'],
+            'page',
+            $page
+        );
+
+        $products = collect($paginator->items())->map(fn (ProductData $row) => [
             'id' => (int) $row->id,
             'name' => $row->nama_produk,
             'category' => $row->kategori,
@@ -25,10 +55,19 @@ class ProductController extends Controller
             'price' => (int) $row->harga,
             'stock' => (int) $row->stok,
             'image' => $row->foto,
-        ]);
+        ])->all();
 
         return response()
-            ->json($products)
+            ->json([
+                'data' => $products,
+                'meta' => [
+                    'current_page' => $paginator->currentPage(),
+                    'last_page' => $paginator->lastPage(),
+                    'per_page' => $paginator->perPage(),
+                    'total' => $paginator->total(),
+                ],
+                'categories' => $categories,
+            ])
             ->header('Cache-Control', 'no-store, private');
     }
 
