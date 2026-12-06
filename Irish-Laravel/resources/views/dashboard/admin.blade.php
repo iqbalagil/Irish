@@ -30,44 +30,58 @@
         </div>
     </section>
 
-    <h2 class="section-title">Ringkasan Data</h2>
-    <section class="stats stats-overview">
-        <div class="stat-card">
-            <div>
-                <h3>{{ (int) $widgetStats->total_produk_aktif }}</h3>
-                <p>Produk Aktif</p>
+    <h2 class="section-title">Tren Aktivitas 7 Hari Terakhir</h2>
+    <section class="charts-grid" aria-label="Grafik Tren Data">
+        <article class="chart-card">
+            <div class="chart-card-head">
+                <div>
+                    <span class="chart-category">Data Penjualan</span>
+                    <h3>Seberapa banyak transaksi terjadi per hari?</h3>
+                </div>
+                <strong class="chart-total">{{ $chartTotals['sales'] }} transaksi</strong>
             </div>
-        </div>
-        <div class="stat-card">
-            <div>
-                <h3>{{ (int) $widgetStats->produk_menunggu }}</h3>
-                <p>Produk Menunggu</p>
+            @if ($chartTotals['sales'] > 0)
+                <div class="chart-canvas-wrap">
+                    {!! $salesChart->container() !!}
+                </div>
+            @else
+                <p class="chart-empty">Belum ada transaksi dalam 7 hari terakhir. Transaksi baru dari katalog akan muncul di sini.</p>
+            @endif
+        </article>
+
+        <article class="chart-card">
+            <div class="chart-card-head">
+                <div>
+                    <span class="chart-category">Data Booking Reservasi</span>
+                    <h3>Seberapa banyak reservasi masuk per hari?</h3>
+                </div>
+                <strong class="chart-total">{{ $chartTotals['booking'] }} booking</strong>
             </div>
-        </div>
-        <div class="stat-card">
-            <div>
-                <h3>{{ (int) $widgetStats->booking_menunggu }}</h3>
-                <p>Booking Menunggu</p>
+            @if ($chartTotals['booking'] > 0)
+                <div class="chart-canvas-wrap">
+                    {!! $bookingChart->container() !!}
+                </div>
+            @else
+                <p class="chart-empty">Belum ada booking dalam 7 hari terakhir. Pengajuan reservasi baru akan muncul di sini.</p>
+            @endif
+        </article>
+
+        <article class="chart-card">
+            <div class="chart-card-head">
+                <div>
+                    <span class="chart-category">Data User</span>
+                    <h3>Seberapa banyak user baru mendaftar per hari?</h3>
+                </div>
+                <strong class="chart-total">{{ $chartTotals['user'] }} user</strong>
             </div>
-        </div>
-        <div class="stat-card">
-            <div>
-                <h3>{{ (int) $widgetStats->booking_dikonfirmasi }}</h3>
-                <p>Booking Dikonfirmasi</p>
-            </div>
-        </div>
-        <div class="stat-card">
-            <div>
-                <h3>{{ (int) $widgetStats->total_pengguna }}</h3>
-                <p>Total Pengguna</p>
-            </div>
-        </div>
-        <div class="stat-card">
-            <div>
-                <h3>{{ (int) $widgetStats->total_feedback }}</h3>
-                <p>Total Feedback</p>
-            </div>
-        </div>
+            @if ($chartTotals['user'] > 0)
+                <div class="chart-canvas-wrap">
+                    {!! $userChart->container() !!}
+                </div>
+            @else
+                <p class="chart-empty">Belum ada pendaftaran user dalam 7 hari terakhir. Akun baru akan muncul di sini.</p>
+            @endif
+        </article>
     </section>
 
     <section class="panel">
@@ -133,4 +147,19 @@
             <button type="button" id="close-receipt">Tutup</button>
         </div>
     </dialog>
+@endpush
+
+@push('scripts')
+    @if ($chartTotals['sales'] > 0 || $chartTotals['booking'] > 0 || $chartTotals['user'] > 0)
+        <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+        @if ($chartTotals['sales'] > 0)
+            {!! $salesChart->script() !!}
+        @endif
+        @if ($chartTotals['booking'] > 0)
+            {!! $bookingChart->script() !!}
+        @endif
+        @if ($chartTotals['user'] > 0)
+            {!! $userChart->script() !!}
+        @endif
+    @endif
 @endpush
