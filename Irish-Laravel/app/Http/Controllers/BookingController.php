@@ -37,6 +37,93 @@ class BookingController extends Controller
                 ->with('booking_error', 'Silakan masuk menggunakan akun pengguna untuk melakukan reservasi tempat.');
         }
 
+        $payload = $this->validatePublicBooking($request);
+        if ($payload instanceof \Illuminate\Http\RedirectResponse) {
+            return $payload;
+        }
+
+        BookingData::create([
+            'akun_id' => (int) $userId,
+            ...$payload,
+            'status' => 'menunggu',
+        ]);
+
+        return redirect()
+            ->route('booking.public')
+            ->with('booking_success', 'Reservasi berhasil dikirim! Menunggu konfirmasi admin.');
+    }
+
+    public function publicUpdate(Request $request, int $id)
+    {
+        $userId = session('user_id');
+        if (!$userId) {
+            return redirect()
+                ->route('booking.public')
+                ->with('booking_error', 'Silakan masuk menggunakan akun pengguna untuk mengubah reservasi.');
+        }
+
+        $booking = BookingData::where('id', $id)
+            ->where('akun_id', (int) $userId)
+            ->first();
+
+        if (!$booking) {
+            return redirect()
+                ->route('booking.public')
+                ->with('booking_error', 'Reservasi tidak ditemukan.');
+        }
+
+        if ($booking->status !== 'menunggu') {
+            return redirect()
+                ->route('booking.public')
+                ->with('booking_error', 'Hanya reservasi berstatus menunggu yang dapat diubah.');
+        }
+
+        $payload = $this->validatePublicBooking($request, $booking->id);
+        if ($payload instanceof \Illuminate\Http\RedirectResponse) {
+            return $payload;
+        }
+
+        $booking->update($payload);
+
+        return redirect()
+            ->route('booking.public')
+            ->with('booking_success', 'Perubahan reservasi berhasil disimpan.');
+    }
+
+    public function publicCancel(int $id)
+    {
+        $userId = session('user_id');
+        if (!$userId) {
+            return redirect()
+                ->route('booking.public')
+                ->with('booking_error', 'Silakan masuk menggunakan akun pengguna untuk membatalkan reservasi.');
+        }
+
+        $booking = BookingData::where('id', $id)
+            ->where('akun_id', (int) $userId)
+            ->first();
+
+        if (!$booking) {
+            return redirect()
+                ->route('booking.public')
+                ->with('booking_error', 'Reservasi tidak ditemukan.');
+        }
+
+        if ($booking->status !== 'menunggu') {
+            return redirect()
+                ->route('booking.public')
+                ->with('booking_error', 'Hanya reservasi berstatus menunggu yang dapat dibatalkan.');
+        }
+
+        $booking->update(['status' => 'dibatalkan']);
+
+        return redirect()
+            ->route('booking.public')
+            ->with('booking_success', 'Reservasi berhasil dibatalkan.');
+    }
+
+    private function validatePublicBooking(Request $request, ?int $excludeBookingId = null)
+    {
         $validated = $request->validate([
             'tempat_id' => ['required', 'integer', 'exists:tempat_booking,id'],
             'nama_pemesan' => ['required', 'string', 'max:50'],
@@ -65,14 +152,17 @@ class BookingController extends Controller
         $jamMulai = $validated['jam_mulai'] . ':00';
         $jamSelesai = $validated['jam_selesai'] . ':00';
 
-        $conflict = BookingData::where('tempat_id', $place->id)
+        $conflictQuery = BookingData::where('tempat_id', $place->id)
             ->where('tanggal', $validated['tanggal'])
             ->whereNotIn('status', ['ditolak', 'dibatalkan'])
             ->where('jam_mulai', '<', $jamSelesai)
-            ->where('jam_selesai', '>', $jamMulai)
-            ->exists();
+            ->where('jam_selesai', '>', $jamMulai);
 
-        if ($conflict) {
+        if ($excludeBookingId !== null) {
+            $conflictQuery->where('id', '!=', $excludeBookingId);
+        }
+
+        if ($conflictQuery->exists()) {
             return back()->withInput()->with('booking_error', 'Jadwal pada tanggal dan jam tersebut sudah terisi.');
         }
 
@@ -80,8 +170,7 @@ class BookingController extends Controller
         $hours = max(1, (int) ceil($seconds / 3600));
         $totalBiaya = $hours * (int) $place->harga_sewa;
 
-        BookingData::create([
-            'akun_id' => (int) $userId,
+        return [
             'tempat_id' => $place->id,
             'nama_pemesan' => trim($validated['nama_pemesan']),
             'nomor_hp' => trim($validated['nomor_hp']),
@@ -90,12 +179,7 @@ class BookingController extends Controller
             'jam_selesai' => $jamSelesai,
             'keperluan' => trim($validated['keperluan']),
             'total_biaya' => $totalBiaya,
-            'status' => 'menunggu',
-        ]);
-
-        return redirect()
-            ->route('booking.public')
-            ->with('booking_success', 'Reservasi berhasil dikirim! Menunggu konfirmasi admin.');
+        ];
     }
 
     public function index(Request $request)

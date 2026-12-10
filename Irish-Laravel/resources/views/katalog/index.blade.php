@@ -13,6 +13,7 @@
         </div>
         <p id="products-status" class="shop-status" role="status" aria-live="polite">Memuat produk...</p>
         <div id="product-list" class="style-product-grid"></div>
+        <div id="catalog-pagination" class="catalog-pagination" aria-label="Navigasi halaman produk"></div>
     </section>
 @endsection
 

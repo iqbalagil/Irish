@@ -18,6 +18,12 @@ Route::get('/booking', [BookingController::class, 'publicIndex'])->name('booking
 Route::post('/booking', [BookingController::class, 'publicStore'])
     ->middleware(['auth.session', 'throttle:10,1'])
     ->name('booking.public.store');
+Route::post('/booking/{id}/update', [BookingController::class, 'publicUpdate'])
+    ->middleware(['auth.session', 'throttle:10,1'])
+    ->name('booking.public.update');
+Route::post('/booking/{id}/cancel', [BookingController::class, 'publicCancel'])
+    ->middleware(['auth.session', 'throttle:10,1'])
+    ->name('booking.public.cancel');
 
 // Auth
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');

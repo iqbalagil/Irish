@@ -801,3 +801,69 @@ header {
     text-transform: uppercase;
     color: var(--ink);
 }
+
+.public-booking-actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.public-action-btn {
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 6px 12px;
+    background: #fff;
+    color: var(--ink);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.public-action-btn:hover {
+    border-color: var(--ink);
+}
+
+.public-action-danger {
+    color: var(--red);
+    border-color: #f3c1c1;
+}
+
+.public-action-danger:hover {
+    background: #fbe3e3;
+    border-color: var(--red);
+}
+
+.catalog-pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin: 24px auto 0;
+    padding: 0 24px;
+}
+
+.catalog-pagination .page-btn {
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 8px 14px;
+    background: #fff;
+    color: var(--ink);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.catalog-pagination .page-btn.is-active {
+    background: var(--red);
+    border-color: var(--red);
+    color: #fff;
+}
+
+.catalog-pagination .page-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}

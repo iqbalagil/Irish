@@ -60,6 +60,7 @@
                                 <th>Jam</th>
                                 <th>Total</th>
                                 <th>Status</th>
+                                <th>Aksi</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -70,6 +71,30 @@
                                     <td>{{ substr($item->jam_mulai, 0, 5) }} - {{ substr($item->jam_selesai, 0, 5) }}</td>
                                     <td>Rp{{ number_format((int) $item->total_biaya, 0, ',', '.') }}</td>
                                     <td><span class="feedback-item-product">{{ ucfirst($item->status) }}</span></td>
+                                    <td>
+                                        @if ($item->status === 'menunggu')
+                                            <div class="public-booking-actions">
+                                                <button
+                                                    type="button"
+                                                    class="public-action-btn js-edit-my-booking"
+                                                    data-booking-id="{{ $item->id }}"
+                                                    data-tempat-id="{{ $item->tempat_id }}"
+                                                    data-nama="{{ $item->nama_pemesan }}"
+                                                    data-hp="{{ $item->nomor_hp }}"
+                                                    data-tanggal="{{ date('Y-m-d', strtotime($item->tanggal)) }}"
+                                                    data-mulai="{{ substr($item->jam_mulai, 0, 5) }}"
+                                                    data-selesai="{{ substr($item->jam_selesai, 0, 5) }}"
+                                                    data-keperluan="{{ $item->keperluan }}"
+                                                >Ubah</button>
+                                                <form method="post" action="{{ route('booking.public.cancel', $item->id) }}" onsubmit="return confirm('Batalkan reservasi ini?');">
+                                                    @csrf
+                                                    <button type="submit" class="public-action-btn public-action-danger">Batalkan</button>
+                                                </form>
+                                            </div>
+                                        @else
+                                            <span>-</span>
+                                        @endif
+                                    </td>
                                 </tr>
                             @endforeach
                         </tbody>
@@ -104,6 +129,35 @@
                 <label for="pb-keperluan">Keperluan</label>
                 <input id="pb-keperluan" name="keperluan" type="text" maxlength="100" value="{{ old('keperluan') }}" placeholder="Misal: Foto katalog / fitting" required>
                 <button type="submit" class="pay-button">Kirim Reservasi</button>
+            </form>
+        </dialog>
+
+        <dialog id="edit-public-booking-dialog" class="shop-dialog" aria-labelledby="epb-dialog-title">
+            <form id="edit-public-booking-form" method="post" action="">
+                @csrf
+                <div class="dialog-heading">
+                    <h2 id="epb-dialog-title">Ubah Reservasi</h2>
+                    <button type="button" id="close-edit-public-booking" class="close-dialog" aria-label="Tutup">&times;</button>
+                </div>
+                <label for="epb-tempat-id">Tempat</label>
+                <select id="epb-tempat-id" name="tempat_id" required>
+                    @foreach ($places as $place)
+                        <option value="{{ $place->id }}">{{ $place->nama_tempat }} (Rp{{ number_format((int) $place->harga_sewa, 0, ',', '.') }}/jam)</option>
+                    @endforeach
+                </select>
+                <label for="epb-nama">Nama Pemesan</label>
+                <input id="epb-nama" name="nama_pemesan" type="text" maxlength="50" required>
+                <label for="epb-hp">Nomor HP</label>
+                <input id="epb-hp" name="nomor_hp" type="tel" maxlength="15" required>
+                <label for="epb-tanggal">Tanggal</label>
+                <input id="epb-tanggal" name="tanggal" type="date" min="{{ date('Y-m-d') }}" required>
+                <label for="epb-mulai">Jam Mulai</label>
+                <input id="epb-mulai" name="jam_mulai" type="time" required>
+                <label for="epb-selesai">Jam Selesai</label>
+                <input id="epb-selesai" name="jam_selesai" type="time" required>
+                <label for="epb-keperluan">Keperluan</label>
+                <input id="epb-keperluan" name="keperluan" type="text" maxlength="100" required>
+                <button type="submit" class="pay-button">Simpan Perubahan</button>
             </form>
         </dialog>
     @endif

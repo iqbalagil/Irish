@@ -8,9 +8,12 @@ const transactionMessage = document.querySelector('#transaction-message');
 const rupiah = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 });
 const catalogSearch = document.querySelector('#catalog-search');
 const catalogCategory = document.querySelector('#catalog-category');
+const catalogPagination = document.querySelector('#catalog-pagination');
 const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
 let products = [];
 let selectedProduct = null;
+let currentPage = 1;
+let searchTimer = null;
 
 function renderProducts(list) {
   if (!productList) return;
@@ -57,33 +60,53 @@ function renderProducts(list) {
   }
 }
 
-function applyProductFilters() {
-  if (!productsStatus) return;
-  const q = (catalogSearch?.value || '').trim().toLowerCase();
-  const cat = catalogCategory?.value || '';
-  const filtered = products.filter((p) => {
-    const matchQ = !q || p.name.toLowerCase().includes(q) || p.description.toLowerCase().includes(q) || p.category.toLowerCase().includes(q);
-    const matchCat = !cat || p.category === cat;
-    return matchQ && matchCat;
-  });
-  renderProducts(filtered);
-  productsStatus.textContent = `${filtered.length} outfit tersedia. Pilih outfit untuk membeli.`;
+function renderPagination(meta) {
+  if (!catalogPagination) return;
+  catalogPagination.replaceChildren();
+  const lastPage = Number(meta?.last_page || 1);
+  const page = Number(meta?.current_page || 1);
+  if (lastPage <= 1) return;
+
+  const addPageBtn = (label, targetPage, disabled, active = false) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `page-btn${active ? ' is-active' : ''}`;
+    btn.textContent = label;
+    btn.disabled = disabled;
+    if (!disabled && !active) {
+      btn.addEventListener('click', () => loadProducts(targetPage));
+    }
+    catalogPagination.append(btn);
+  };
+
+  addPageBtn('Sebelumnya', page - 1, page <= 1);
+  for (let i = 1; i <= lastPage; i += 1) {
+    addPageBtn(String(i), i, false, i === page);
+  }
+  addPageBtn('Berikutnya', page + 1, page >= lastPage);
 }
 
-async function loadProducts() {
+async function loadProducts(page = currentPage) {
   if (!productList) return;
-  try {
-    const response = await fetch('/api/products');
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const data = await response.json();
-    if (!Array.isArray(data)) throw new Error('Format produk tidak sesuai.');
-    products = data;
+  currentPage = Math.max(1, Number(page) || 1);
+  const params = new URLSearchParams({ page: String(currentPage), per_page: '8' });
+  const q = (catalogSearch?.value || '').trim();
+  const cat = catalogCategory?.value || '';
+  if (q) params.set('q', q);
+  if (cat) params.set('category', cat);
 
-    if (catalogCategory) {
+  try {
+    const response = await fetch(`/api/products?${params.toString()}`);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const payload = await response.json();
+    const list = Array.isArray(payload) ? payload : payload?.data;
+    if (!Array.isArray(list)) throw new Error('Format produk tidak sesuai.');
+    products = list;
+
+    if (catalogCategory && Array.isArray(payload?.categories)) {
       const current = catalogCategory.value;
-      const categories = [...new Set(products.map((p) => p.category).filter(Boolean))];
       catalogCategory.innerHTML = '<option value="">Semua Kategori</option>';
-      for (const c of categories) {
+      for (const c of payload.categories) {
         const opt = document.createElement('option');
         opt.value = c;
         opt.textContent = c;
@@ -92,7 +115,14 @@ async function loadProducts() {
       catalogCategory.value = current;
     }
 
-    applyProductFilters();
+    renderProducts(products);
+    renderPagination(payload?.meta);
+    if (productsStatus) {
+      const total = Number(payload?.meta?.total ?? products.length);
+      productsStatus.textContent = total > 0
+        ? `${total} outfit tersedia. Pilih outfit untuk membeli.`
+        : 'Tidak ada outfit yang sesuai.';
+    }
   } catch (error) {
     if (productsStatus) {
       productsStatus.textContent = 'Outfit gagal dimuat dari database. Muat ulang halaman.';
@@ -101,8 +131,11 @@ async function loadProducts() {
   }
 }
 
-catalogSearch?.addEventListener('input', applyProductFilters);
-catalogCategory?.addEventListener('change', applyProductFilters);
+catalogSearch?.addEventListener('input', () => {
+  window.clearTimeout(searchTimer);
+  searchTimer = window.setTimeout(() => loadProducts(1), 250);
+});
+catalogCategory?.addEventListener('change', () => loadProducts(1));
 
 document.querySelector('#header-search-link')?.addEventListener('click', (event) => {
   if (catalogSearch) {
@@ -371,5 +404,31 @@ if (publicBookingDialog && pbTempatId && pbPlaceInfo) {
   document.querySelector('#close-public-booking')?.addEventListener('click', () => publicBookingDialog.close());
   publicBookingDialog.addEventListener('click', (event) => {
     if (event.target === publicBookingDialog) publicBookingDialog.close();
+  });
+}
+
+// ── Edit Public Booking Dialog ────────────────────────────────
+const editPublicBookingDialog = document.querySelector('#edit-public-booking-dialog');
+const editPublicBookingForm = document.querySelector('#edit-public-booking-form');
+
+if (editPublicBookingDialog && editPublicBookingForm) {
+  document.querySelectorAll('.js-edit-my-booking').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.bookingId;
+      editPublicBookingForm.action = `/booking/${id}/update`;
+      document.querySelector('#epb-tempat-id').value = btn.dataset.tempatId || '';
+      document.querySelector('#epb-nama').value = btn.dataset.nama || '';
+      document.querySelector('#epb-hp').value = btn.dataset.hp || '';
+      document.querySelector('#epb-tanggal').value = btn.dataset.tanggal || '';
+      document.querySelector('#epb-mulai').value = btn.dataset.mulai || '';
+      document.querySelector('#epb-selesai').value = btn.dataset.selesai || '';
+      document.querySelector('#epb-keperluan').value = btn.dataset.keperluan || '';
+      editPublicBookingDialog.showModal();
+    });
+  });
+
+  document.querySelector('#close-edit-public-booking')?.addEventListener('click', () => editPublicBookingDialog.close());
+  editPublicBookingDialog.addEventListener('click', (event) => {
+    if (event.target === editPublicBookingDialog) editPublicBookingDialog.close();
   });
 }
