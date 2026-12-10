@@ -50,7 +50,3 @@
         <div id="product-list" class="style-product-grid"></div>
     </section>
 @endsection
-
-@push('dialogs')
-    @include('partials.shop_dialogs')
-@endpush

@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Route;
 // Public
 Route::get('/', [KatalogController::class, 'home'])->name('home');
 Route::get('/katalog', [KatalogController::class, 'index'])->name('katalog');
+Route::get('/katalog/{id}', [KatalogController::class, 'show'])->whereNumber('id')->name('katalog.show');
 Route::get('/booking', [BookingController::class, 'publicIndex'])->name('booking.public');
 Route::post('/booking', [BookingController::class, 'publicStore'])
     ->middleware(['auth.session', 'throttle:10,1'])

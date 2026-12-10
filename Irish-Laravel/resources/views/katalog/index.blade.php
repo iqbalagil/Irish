@@ -16,7 +16,3 @@
         <div id="catalog-pagination" class="catalog-pagination" aria-label="Navigasi halaman produk"></div>
     </section>
 @endsection
-
-@push('dialogs')
-    @include('partials.shop_dialogs')
-@endpush

@@ -1,17 +1,10 @@
 const productList = document.querySelector('#product-list');
 const productsStatus = document.querySelector('#products-status');
-const dialog = document.querySelector('#transaction-dialog');
-const form = document.querySelector('#transaction-form');
-const quantityInput = document.querySelector('#quantity');
-const payButton = document.querySelector('#pay-button');
-const transactionMessage = document.querySelector('#transaction-message');
 const rupiah = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 });
 const catalogSearch = document.querySelector('#catalog-search');
 const catalogCategory = document.querySelector('#catalog-category');
 const catalogPagination = document.querySelector('#catalog-pagination');
-const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
 let products = [];
-let selectedProduct = null;
 let currentPage = 1;
 let searchTimer = null;
 
@@ -19,8 +12,13 @@ function renderProducts(list) {
   if (!productList) return;
   productList.replaceChildren();
   for (const product of list) {
+    const detailUrl = `/katalog/${encodeURIComponent(product.id)}`;
     const card = document.createElement('article');
     card.className = 'product-card';
+    const imgLink = document.createElement('a');
+    imgLink.href = detailUrl;
+    imgLink.className = 'product-card-media';
+    imgLink.setAttribute('aria-label', `Lihat detail ${product.name}`);
     const img = document.createElement('img');
     img.src = product.image;
     img.alt = product.name;
@@ -28,10 +26,15 @@ function renderProducts(list) {
     img.height = 223;
     img.style.imageRendering = 'auto';
     img.style.objectFit = 'cover';
+    imgLink.append(img);
     const body = document.createElement('div');
     body.className = 'product-body';
     const title = document.createElement('h3');
-    title.textContent = product.name;
+    const titleLink = document.createElement('a');
+    titleLink.href = detailUrl;
+    titleLink.className = 'product-title-link';
+    titleLink.textContent = product.name;
+    title.append(titleLink);
     const category = document.createElement('span');
     category.className = 'product-category';
     category.textContent = product.category;
@@ -42,20 +45,15 @@ function renderProducts(list) {
     const stock = document.createElement('span');
     stock.className = 'product-stock';
     stock.textContent = `Stok: ${product.stock}`;
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.dataset.productId = String(product.id);
-    button.textContent = 'Beli produk';
-    const feedbackBtn = document.createElement('button');
-    feedbackBtn.type = 'button';
-    feedbackBtn.className = 'product-feedback-btn';
-    feedbackBtn.dataset.feedbackProductId = String(product.id);
-    feedbackBtn.textContent = 'Ulasan produk';
+    const buyLink = document.createElement('a');
+    buyLink.href = detailUrl;
+    buyLink.className = 'product-buy-link';
+    buyLink.textContent = 'Beli produk';
     const actions = document.createElement('div');
     actions.className = 'product-card-actions';
-    actions.append(button, feedbackBtn);
+    actions.append(buyLink);
     body.append(title, category, description, price, stock, actions);
-    card.append(img, body);
+    card.append(imgLink, body);
     productList.append(card);
   }
 }
@@ -145,101 +143,6 @@ document.querySelector('#header-search-link')?.addEventListener('click', (event)
   }
 });
 
-function updateTotal() {
-  if (!selectedProduct || !quantityInput) return;
-  const quantity = Number(quantityInput.value);
-  const totalEl = document.querySelector('#transaction-total');
-  if (!totalEl) return;
-  totalEl.textContent =
-    Number.isInteger(quantity) && quantity > 0 && quantity <= 20
-      ? `Total: ${rupiah.format(selectedProduct.price * quantity)}`
-      : 'Masukkan jumlah 1 sampai 20.';
-}
-
-if (productList && dialog && form && quantityInput) {
-  productList.addEventListener('mousedown', (event) => {
-    if (event.button !== 0) return;
-    const button = event.target.closest('button[data-product-id]');
-    if (!button || !productList.contains(button)) return;
-    button.classList.add('is-pressed');
-    window.setTimeout(() => button.classList.remove('is-pressed'), 180);
-  });
-
-  productList.addEventListener('click', (event) => {
-    const button = event.target.closest('button[data-product-id]');
-    if (!button || !productList.contains(button)) return;
-    selectedProduct = products.find((product) => String(product.id) === button.dataset.productId);
-    if (!selectedProduct) return;
-    form.reset();
-    quantityInput.value = '1';
-    if (transactionMessage) transactionMessage.textContent = '';
-    const selectedEl = document.querySelector('#selected-product');
-    if (selectedEl) {
-      selectedEl.textContent = `${selectedProduct.name} — ${rupiah.format(selectedProduct.price)} / unit`;
-    }
-    updateTotal();
-    dialog.showModal();
-    document.querySelector('#buyer-name')?.focus();
-  });
-
-  quantityInput.addEventListener('input', updateTotal);
-  document.querySelector('#close-transaction')?.addEventListener('click', () => dialog.close());
-  dialog.addEventListener('click', (event) => {
-    if (event.target === dialog) dialog.close();
-  });
-
-  form.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    if (!selectedProduct || !form.reportValidity()) return;
-    const quantity = Number(quantityInput.value);
-    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 20) return;
-
-    if (payButton) payButton.disabled = true;
-    if (transactionMessage) transactionMessage.textContent = 'Memproses transaksi...';
-    try {
-      const response = await fetch('/api/checkout', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-          'X-CSRF-TOKEN': csrfToken,
-        },
-        body: JSON.stringify({
-          productId: selectedProduct.id,
-          buyerName: form.elements.buyerName.value.trim(),
-          buyerEmail: form.elements.buyerEmail.value.trim(),
-          quantity,
-          paymentMethod: form.elements.paymentMethod.value,
-        }),
-      });
-      const result = await response.json();
-      if (!response.ok || result.success === false) {
-        throw new Error(result.error || `HTTP ${response.status}`);
-      }
-
-      const trxCode = result.id || result.kode_transaksi || '';
-      const prodName = result.productName || selectedProduct.name;
-      form.dispatchEvent(new CustomEvent('transaction:paid', {
-        bubbles: true,
-        detail: { ...result, id: trxCode, productName: prodName },
-      }));
-      dialog.close();
-      window.alert(`${prodName} berhasil dibeli (${trxCode}). Pembayaran masuk.`);
-      await loadProducts();
-    } catch (error) {
-      if (transactionMessage) transactionMessage.textContent = `Transaksi gagal: ${error.message}`;
-    } finally {
-      if (payButton) payButton.disabled = false;
-    }
-  });
-}
-
-document.querySelector('.style')?.addEventListener('transaction:paid', (event) => {
-  if (productsStatus) {
-    productsStatus.textContent = `Pembayaran ${event.detail.id} berhasil disimpan ke database.`;
-  }
-});
-
 window.addEventListener('load', () => {
   loadProducts();
 });
@@ -272,11 +175,16 @@ function setSidebarOpen(open) {
   if (!navSidebar || !navBackdrop || !navToggle) return;
   navSidebar.classList.toggle('is-open', open);
   navBackdrop.classList.toggle('is-open', open);
+  navToggle.classList.toggle('is-open', open);
   navSidebar.setAttribute('aria-hidden', String(!open));
   navToggle.setAttribute('aria-expanded', String(open));
+  navToggle.setAttribute('aria-label', open ? 'Tutup menu' : 'Buka menu');
 }
 
-navToggle?.addEventListener('click', () => setSidebarOpen(true));
+navToggle?.addEventListener('click', () => {
+  const isOpen = navSidebar?.classList.contains('is-open') ?? false;
+  setSidebarOpen(!isOpen);
+});
 navClose?.addEventListener('click', () => setSidebarOpen(false));
 navBackdrop?.addEventListener('click', () => setSidebarOpen(false));
 document.addEventListener('keydown', (e) => {
@@ -291,99 +199,6 @@ function escHtml(str) {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
-}
-
-// ── Per-Product Feedback Dialog ───────────────────────────────
-const pfDialog   = document.querySelector('#product-feedback-dialog');
-const pfForm     = document.querySelector('#product-feedback-form');
-const pfList     = document.querySelector('#pf-list');
-const pfMessage  = document.querySelector('#pf-message');
-const pfProdId   = document.querySelector('#pf-product-id');
-const pfProdName = document.querySelector('#pf-product-name');
-
-async function loadProductFeedbacks(productId) {
-  if (!pfList) return;
-  pfList.innerHTML = '<p class="shop-status">Memuat ulasan...</p>';
-  try {
-    const res = await fetch(`/api/feedback?product_id=${encodeURIComponent(productId)}`);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-    if (!Array.isArray(data) || data.length === 0) {
-      pfList.innerHTML = '<p class="shop-status">Belum ada ulasan untuk produk ini.</p>';
-      return;
-    }
-    pfList.replaceChildren();
-    for (const fb of data) {
-      const item = document.createElement('div');
-      item.className = 'feedback-item';
-      item.innerHTML = `
-        <p class="feedback-item-name">${escHtml(fb.nama_pengguna)}</p>
-        <p class="feedback-item-date">${escHtml(fb.tanggal)}</p>
-        <p class="feedback-item-pesan">${escHtml(fb.pesan)}</p>
-      `;
-      pfList.append(item);
-    }
-  } catch (err) {
-    pfList.innerHTML = '<p class="shop-status">Gagal memuat ulasan produk.</p>';
-  }
-}
-
-if (productList && pfDialog && pfForm) {
-  productList.addEventListener('click', (event) => {
-    const btn = event.target.closest('button[data-feedback-product-id]');
-    if (!btn || !productList.contains(btn)) return;
-    const product = products.find((p) => String(p.id) === btn.dataset.feedbackProductId);
-    if (!product) return;
-
-    pfForm.reset();
-    pfProdId.value = String(product.id);
-    pfProdName.textContent = `${product.name} — ${product.category}`;
-    pfMessage.textContent = '';
-    pfDialog.showModal();
-    loadProductFeedbacks(product.id);
-  });
-
-  document.querySelector('#close-product-feedback')?.addEventListener('click', () => pfDialog.close());
-  pfDialog.addEventListener('click', (event) => {
-    if (event.target === pfDialog) pfDialog.close();
-  });
-}
-
-if (pfForm) {
-  pfForm.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    if (!pfForm.reportValidity()) return;
-    const submitBtn = pfForm.querySelector('button[type="submit"]');
-    submitBtn.disabled = true;
-    pfMessage.textContent = 'Mengirim...';
-    pfMessage.style.color = '';
-
-    try {
-      const body = new FormData(pfForm);
-      const res  = await fetch('/api/feedback', {
-        method: 'POST',
-        headers: {
-          'Accept': 'application/json',
-          'X-CSRF-TOKEN': csrfToken,
-        },
-        body,
-      });
-      const data = await res.json();
-      if (!res.ok || data.success === false) throw new Error(data.error || `HTTP ${res.status}`);
-
-      const currentId = pfProdId.value;
-      pfForm.reset();
-      pfProdId.value = currentId;
-      pfMessage.textContent = 'Ulasan produk berhasil dikirim!';
-      pfMessage.style.color = '#2e9e5b';
-      await loadProductFeedbacks(currentId);
-    } catch (err) {
-      pfMessage.textContent = `Gagal: ${err.message}`;
-      pfMessage.style.color = '#da4242';
-    } finally {
-      submitBtn.disabled = false;
-    }
-  });
 }
 
 // ── Public Booking Dialog ─────────────────────────────────────

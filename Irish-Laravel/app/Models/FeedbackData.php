@@ -16,6 +16,11 @@ class FeedbackData extends Model
         'product_id',
         'nama_pengguna',
         'pesan',
+        'rating',
+    ];
+
+    protected $casts = [
+        'rating' => 'integer',
     ];
 
     public function akun(): BelongsTo

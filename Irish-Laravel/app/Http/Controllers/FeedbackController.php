@@ -21,6 +21,7 @@ class FeedbackController extends Controller
                 'p.nama_produk',
                 'feedback_data.nama_pengguna',
                 'feedback_data.pesan',
+                'feedback_data.rating',
                 'feedback_data.tanggal',
             ])
             ->orderByDesc('feedback_data.id')
@@ -37,6 +38,7 @@ class FeedbackController extends Controller
                 'nama_produk' => $row->nama_produk,
                 'nama_pengguna' => $row->nama_pengguna,
                 'pesan' => $row->pesan,
+                'rating' => $row->rating !== null ? (int) $row->rating : null,
                 'tanggal' => date('d M Y', strtotime($row->tanggal)),
             ];
         });
@@ -52,6 +54,18 @@ class FeedbackController extends Controller
         $pesan = trim((string) $request->input('pesan', ''));
         $productId = $request->input('product_id');
         $productId = ($productId !== null && $productId !== '') ? (int) $productId : null;
+        $rawRating = $request->input('rating');
+        $rating = null;
+
+        if ($rawRating !== null && $rawRating !== '') {
+            if (!is_numeric($rawRating) || (int) $rawRating != $rawRating) {
+                return response()->json(['error' => 'Rating harus berupa angka 1 sampai 5.'], 400);
+            }
+            $rating = (int) $rawRating;
+            if ($rating < 1 || $rating > 5) {
+                return response()->json(['error' => 'Rating harus antara 1 sampai 5 bintang.'], 400);
+            }
+        }
 
         if ($nama === '' || mb_strlen($nama, 'UTF-8') > 40) {
             return response()->json(['error' => 'Nama wajib diisi (maksimal 40 karakter).'], 400);
@@ -76,11 +90,13 @@ class FeedbackController extends Controller
             'product_id' => $productId,
             'nama_pengguna' => $nama,
             'pesan' => $pesan,
+            'rating' => $rating,
         ]);
 
         return response()->json([
             'success' => true,
             'id' => (int) $feedback->id,
+            'rating' => $feedback->rating,
             'message' => 'Terima kasih! Ulasan kamu berhasil dikirim.',
         ], 201);
     }
