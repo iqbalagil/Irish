@@ -218,11 +218,68 @@
     }
 }
 
-        .auth-message { min-height: 20px; margin: 8px 0; font-size: 13px; text-align: center; text-transform: none; letter-spacing: normal; }
+/* Status popup: token-based surface, elevated once above the auth page. */
+.auth-dialog {
+    width: min(92vw, 420px);
+    padding: 28px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-md);
+    background: var(--white);
+    color: var(--ink);
+    font-family: var(--font-body);
+    text-align: left;
+}
 
-        .auth-message.error { color: #b42318; }
+.auth-dialog::backdrop {
+    background: rgba(92, 73, 80, 0.55);
+}
 
-        .auth-message.success { color: #247a3c; }
+.auth-dialog-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
 
-        .auth-toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); padding: 12px 20px; border-radius: 8px; background: #333; color: white; font-size: 14px; z-index: 10; box-shadow: 0 4px 16px #0003; }
+.auth-dialog h2 {
+    font-family: var(--font-head);
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--red);
+}
+
+.auth-dialog-close {
+    border: 0;
+    background: none;
+    color: var(--gray);
+    font-size: 26px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.auth-dialog-close:hover,
+.auth-dialog-close:focus-visible {
+    color: var(--red);
+}
+
+.auth-dialog-message {
+    margin: 14px 0 24px;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.auth-dialog[data-type='error'] .auth-dialog-message {
+    color: #b42318;
+}
+
+.auth-dialog[data-type='success'] .auth-dialog-message {
+    color: #247a3c;
+}
+
+@media (max-width: 480px) {
+    .auth-dialog {
+        padding: 22px;
+    }
+}
 

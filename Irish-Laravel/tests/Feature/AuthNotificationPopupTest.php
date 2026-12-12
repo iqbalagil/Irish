@@ -80,4 +80,15 @@ class AuthNotificationPopupTest extends TestCase
         $response->assertOk()
             ->assertDontSee('<script>alert(1)</script>', false);
     }
+
+    public function test_auth_dialog_css_uses_global_tokens(): void
+    {
+        $css = file_get_contents(resource_path('../public/css/auth.css'));
+
+        $this->assertStringContainsString('.auth-dialog', $css);
+        $this->assertStringContainsString('var(--radius-lg)', $css);
+        $this->assertStringContainsString('var(--shadow-md)', $css);
+        $this->assertStringContainsString('var(--line)', $css);
+        $this->assertStringNotContainsString('.auth-toast', $css);
+    }
 }
