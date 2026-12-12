@@ -28,10 +28,6 @@
         </div>
         <p>Sudah punya akun? <a href="{{ route('login') }}" class="link">Masuk</a></p>
 
-        @if ($errors->any())
-            <p id="register-message" class="auth-message error" role="alert">{{ $errors->first() }}</p>
-        @endif
-
         <button type="submit" class="btn btn-primary btn-block auth-submit">Daftar</button>
     </form>
 @endsection

@@ -18,14 +18,6 @@
         </div>
         <p>Belum punya akun? <a href="{{ route('register') }}" class="link">Daftar</a></p>
 
-        @if (session('error'))
-            <p id="login-message" class="auth-message error" role="alert">{{ session('error') }}</p>
-        @elseif ($errors->any())
-            <p id="login-message" class="auth-message error" role="alert">{{ $errors->first() }}</p>
-        @elseif (request()->has('registered'))
-            <p id="login-message" class="auth-message success" role="status">Pendaftaran berhasil! Silakan masuk.</p>
-        @endif
-
         <button type="submit" class="btn btn-primary btn-block auth-submit">Masuk</button>
     </form>
 @endsection
